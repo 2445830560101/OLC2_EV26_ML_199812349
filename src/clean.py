@@ -58,10 +58,10 @@ def clean_pacman_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
    
     df = df.copy()
 
-    # 1. Dirección
+    #  Dirección
     df["direccion"] = normalize_direction(df["direccion"])
 
-    # 2. Numéricas con texto mezclado
+    #  Numéricas con texto mezclado
     for col in ["pacman_x", "pacman_y", "vidas", "puntuacion",
                 "comida_restante", "pildoras_restantes", "tiempo_poder",
                 "dist_comida", "dist_pildora", "movimientos_validos",
@@ -69,12 +69,12 @@ def clean_pacman_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
         if col in df.columns:
             df[col] = to_number(df[col])
 
-    # 3. Booleanos
+    #  Booleanos
     for col in ["poder_activo", LABEL]:
         if col in df.columns:
             df[col] = to_bool01(df[col])
 
-    # 4. Reglas de dominio (centinelas inválidos)
+    # Reglas de dominio (centinelas inválidos)
     df.loc[(df["vidas"] < 0) | (df["vidas"] > 5), "vidas"] = np.nan
     df.loc[(df["puntuacion"] < 0) | (df["puntuacion"] > 1e6), "puntuacion"] = np.nan
     df.loc[(df["comida_restante"] < 0) | (df["comida_restante"] > 200),
@@ -84,7 +84,7 @@ def clean_pacman_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
     df.loc[(df["tiempo_poder"] < 0) | (df["tiempo_poder"] > 50),
            "tiempo_poder"] = np.nan
 
-    # 5. Coordenadas contra el mapa real
+    # Coordenadas contra el mapa real
     for mid, (w, h) in (maze_sizes or {}).items():
         mask = df["mapa_id"] == mid
         df.loc[mask & ((df["pacman_x"] < 0) | (df["pacman_x"] >= w)),
@@ -92,18 +92,18 @@ def clean_pacman_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
         df.loc[mask & ((df["pacman_y"] < 0) | (df["pacman_y"] >= h)),
                "pacman_y"] = np.nan
 
-    # 6. dist_*: -1 es válido; < -1 es error
+    # dist_*: -1 es válido; < -1 es error
     for col in ["dist_comida", "dist_pildora"]:
         df.loc[df[col] < -1, col] = np.nan
 
-    # 7. Deduplicar por clave
+    #  Deduplicar por clave
     df = df.drop_duplicates(subset=KEY, keep="first")
 
-    # 8. Descartar filas sin etiqueta o sin clave
+    # Descartar filas sin etiqueta o sin clave
     df = df.dropna(subset=KEY + [LABEL])
     df[LABEL] = df[LABEL].astype(int)
 
-    # 9. Imputación básica
+    # Imputación básica
     num_cols = ["pacman_x", "pacman_y", "vidas", "puntuacion",
                 "comida_restante", "pildoras_restantes", "tiempo_poder"]
     for c in num_cols:

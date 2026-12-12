@@ -16,10 +16,7 @@ from .selection import build_selection_report, split_train_only
 
 
 
-# Definición de etapas
 
-
-# Etapa 1: features crudas (sin ingeniería)
 NUM_COLS_E1 = [
     "pacman_x", "pacman_y", "vidas", "puntuacion",
     "comida_restante", "pildoras_restantes", "tiempo_poder",
@@ -28,15 +25,12 @@ NUM_COLS_E1 = [
 ]
 CAT_COLS_E1 = ["mapa_id"]
 
-# Etapa 2: + limpieza ampliada
+
 NUM_COLS_E2 = NUM_COLS_E1
 CAT_COLS_E2 = ["mapa_id", "direccion", "estrategia"]
 
-# Etapa 3: + selección top-15
-# (se calcula dinámicamente)
 
-# Etapa 4: + ingeniería completa
-NUM_COLS_E4_FINAL = NUM_COLS_E4  # ya definido en train.py
+NUM_COLS_E4_FINAL = NUM_COLS_E4  
 CAT_COLS_E4_FINAL = CAT_COLS
 
 
@@ -72,8 +66,8 @@ def run_stage(df, num_cols, cat_cols, etapa_name, split):
             ("pre", build_pre(num_cols, cat_cols, cfg["scale"])),
             ("clf", cfg["est"]),
         ])
-        # Para simplificar, entrenamos con los mejores params por defecto
-        # (en producción usarías GridSearchCV; aquí es para comparar etapas)
+       
+       
         t0 = time.time()
         pipe.fit(X_tr, y_tr)
         fit_time = time.time() - t0
@@ -128,7 +122,7 @@ def main():
     feat = pd.read_parquet(ART / "features.parquet")
     split = split_by_group(feat)
 
-    # Selección top-15 (sobre train)
+    
     train_only = split[0]
     sel_rep = build_selection_report(train_only, top_k=15)
     sel_top = sel_rep.loc[sel_rep["decision"] == "conservar", "variable"].tolist()
@@ -136,22 +130,22 @@ def main():
     print("=== 4 experimentos con particiones constantes ===")
     all_rows = []
 
-    # Etapa 1
+    
     rows, _ = run_stage(feat, NUM_COLS_E1, CAT_COLS_E1, "1_crudo", split)
     all_rows += rows
     print(f"  Etapa 1 completada: {len(rows)} modelos")
 
-    # Etapa 2
+    
     rows, _ = run_stage(feat, NUM_COLS_E2, CAT_COLS_E2, "2_limpieza", split)
     all_rows += rows
     print(f"  Etapa 2 completada: {len(rows)} modelos")
 
-    # Etapa 3: selección top-15
+    
     rows, _ = run_stage(feat, sel_top, CAT_COLS_E2, "3_seleccion", split)
     all_rows += rows
     print(f"  Etapa 3 completada: {len(rows)} modelos")
 
-    # Etapa 4: ingeniería completa
+    
     rows, last = run_stage(feat, NUM_COLS_E4_FINAL, CAT_COLS_E4_FINAL,
                            "4_ingenieria", split)
     all_rows += rows
@@ -166,7 +160,6 @@ def main():
     ).round(3)
     print(pivot)
 
-    # ---- Análisis de errores sobre el mejor modelo de la Etapa 4 ----
     pipe, test, y_te, prob_te, thr = last
     pred_te = (prob_te >= thr).astype(int)
 
@@ -182,7 +175,6 @@ def main():
     print("\n=== Errores por dirección ===")
     print(err_dir.round(3).to_string(index=False))
 
-    # ---- Evaluación "privada" (sin reajuste, sobre test) ----
     private_metrics = evaluate(y_te, pred_te, prob_te)
     private_metrics["threshold"] = thr
     private_metrics["modelo"] = "rf_etapa4"

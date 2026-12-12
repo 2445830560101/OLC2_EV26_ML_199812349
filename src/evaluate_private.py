@@ -45,7 +45,6 @@ def main():
     df = pd.read_parquet(args.data)
     print(f"Filas totales: {len(df)}")
 
-    # --- Aplicar split agrupado (mismo que en entrenamiento) ---
     if args.split != "all":
         train, val, test = split_by_group(df)
         if args.split == "test":

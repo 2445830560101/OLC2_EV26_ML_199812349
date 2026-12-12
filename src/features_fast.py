@@ -10,15 +10,10 @@ from .clean_all import clean_all
 from .validate import load_all
 
 
-# ----------------------------------------------------------------------
+
 # Parseo de mapas
-# ----------------------------------------------------------------------
 
 def parse_maze(filas):
-    """
-    filas: lista de strings (formato del JSON real).
-    Devuelve matriz bool (True = transitable).
-    """
     H = len(filas)
     W = len(filas[0])
     t = np.zeros((H, W), dtype=bool)
@@ -46,10 +41,7 @@ def _maze_bytes(mat: np.ndarray) -> bytes:
 @lru_cache(maxsize=None)
 def _bfs_cached(maze_hash: str, sx: int, sy: int, gx: int, gy: int,
                 maze_shape: tuple, maze_bytes: bytes) -> int:
-    """
-    BFS real, memoizado por (hash, start, goal, shape, bytes).
-    Devuelve -1 si inalcanzable.
-    """
+   
     H, W = maze_shape
     transitable = np.frombuffer(maze_bytes, dtype=bool).reshape(H, W)
     if not (0 <= sx < W and 0 <= sy < H and 0 <= gx < W and 0 <= gy < H):
@@ -73,7 +65,7 @@ def _bfs_cached(maze_hash: str, sx: int, sy: int, gx: int, gy: int,
 
 
 def bfs_distance(maze_index, mapa_id, start, goal):
-    """Wrapper público. Devuelve np.inf si inalcanzable."""
+    
     mat = maze_index.get(mapa_id)
     if mat is None or start is None or goal is None:
         return np.inf
@@ -87,10 +79,7 @@ def bfs_distance(maze_index, mapa_id, start, goal):
 def compute_features(pacman_df: pd.DataFrame,
                      ghosts_df: pd.DataFrame,
                      maze_index: dict) -> pd.DataFrame:
-    """
-    pacman_df: integrado, 1 fila por (partida_id, turno).
-    ghosts_df: limpio, N filas por estado (con x, y, vulnerable).
-    """
+    
     df = pacman_df.copy()
     df["turno"] = df["turno"].astype(int)
 
@@ -101,7 +90,7 @@ def compute_features(pacman_df: pd.DataFrame,
         on=["partida_id", "turno"], how="inner",
     )
 
-    # Manhattan
+    
     merged["manhattan"] = (
         (merged["pacman_x"] - merged["x"]).abs()
         + (merged["pacman_y"] - merged["y"]).abs()
@@ -133,7 +122,7 @@ def compute_features(pacman_df: pd.DataFrame,
 
     df = df.merge(agg, on=KEY, how="left")
 
-    # Amenazas cercanas (no vulnerables a <=3 BFS)
+    
     near = (
         merged.assign(near=lambda d: (d["bfs"] <= 3) & (d["vulnerable"] == 0))
         .groupby(KEY)["near"].sum()
@@ -142,7 +131,7 @@ def compute_features(pacman_df: pd.DataFrame,
         near.reindex(df.set_index(KEY).index, fill_value=0).values
     )
 
-    # BFS mínimo a fantasma no vulnerable
+    
     no_vuln = merged[merged["vulnerable"] == 0]
     df["bfs_min_no_vuln"] = (
         no_vuln.groupby(KEY)["bfs"].min()
@@ -150,7 +139,7 @@ def compute_features(pacman_df: pd.DataFrame,
     )
     df["bfs_min_no_vuln"] = df["bfs_min_no_vuln"].replace([np.inf], np.nan)
 
-    # Vecinos transitables
+    
     def count_free(row):
         t = maze_index.get(row["mapa_id"])
         if t is None or pd.isna(row["pacman_x"]) or pd.isna(row["pacman_y"]):
@@ -163,10 +152,10 @@ def compute_features(pacman_df: pd.DataFrame,
         ))
     df["vecinos_transitables"] = df.apply(count_free, axis=1)
 
-    # Proporción de comida
+    
     df["prop_comida"] = df["comida_restante"] / 200.0
 
-    # dist_*_safe: -1 -> NaN
+    
     df["dist_comida_safe"] = df["dist_comida"].where(df["dist_comida"] >= 0, np.nan)
     df["dist_pildora_safe"] = df["dist_pildora"].where(df["dist_pildora"] >= 0, np.nan)
 

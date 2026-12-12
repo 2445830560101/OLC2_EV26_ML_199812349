@@ -7,7 +7,7 @@ _NUM_RE = r"[-+]?\d*\.?\d+"
 
 
 def to_number(series: pd.Series) -> pd.Series:
-    """Extrae el primer número de cada celda. '6 bloques' -> 6.0, '' -> NaN."""
+    
     if pd.api.types.is_numeric_dtype(series):
         return series.astype(float)
     extracted = series.astype(str).str.extract(rf"({_NUM_RE})", expand=False)
@@ -15,7 +15,7 @@ def to_number(series: pd.Series) -> pd.Series:
 
 
 def to_bool01(series: pd.Series) -> pd.Series:
-    """Mapea 'Sí'/'No'/'1'/'0'/True/False -> 1/0/NaN."""
+    
     def conv(v):
         if pd.isna(v):
             return np.nan
@@ -29,21 +29,19 @@ def to_bool01(series: pd.Series) -> pd.Series:
 
 
 def normalize_direction(series: pd.Series) -> pd.Series:
-    """' o ', 'E', 'norte' -> 'O', 'E', 'N' o NaN."""
+    
     s = series.astype(str).str.strip().str.upper()
     s = s.replace({"NORTE": "N", "SUR": "S", "ESTE": "E", "OESTE": "O"})
     return s.where(s.isin(DIRS_VALID), np.nan)
 
 
 def normalize_fantasma(series: pd.Series) -> pd.Series:
-    """' Blinky ' / 'BLINKY' -> 'blinky'."""
+    
     return series.astype(str).str.strip().str.lower()
 
 
 def normalize_estado_fantasma(series: pd.Series) -> pd.Series:
-    """
-    'vulnerable' -> 1, 'normal' -> 0, otro -> NaN.
-    """
+    
     def conv(v):
         if pd.isna(v):
             return np.nan
@@ -57,16 +55,7 @@ def normalize_estado_fantasma(series: pd.Series) -> pd.Series:
 
 
 def clean_pacman_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
-    """
-    Reglas:
-      - deduplicar por (partida_id, turno)
-      - direccion normalizada
-      - columnas numéricas con texto -> número
-      - booleanos mixtos -> 0/1
-      - dominio: vidas, puntuacion, comida, pildoras, tiempo_poder
-      - coordenadas contra el mapa real (maze_sizes)
-      - dist_comida / dist_pildora: -1 es válido, < -1 es error
-    """
+   
     df = df.copy()
 
     # 1. Dirección
@@ -114,8 +103,7 @@ def clean_pacman_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
     df = df.dropna(subset=KEY + [LABEL])
     df[LABEL] = df[LABEL].astype(int)
 
-    # 9. Imputación básica (será reemplazada por SimpleImputer en el Pipeline,
-    #    pero aquí dejamos imputación por mediana para auditoría del CSV)
+    # 9. Imputación básica
     num_cols = ["pacman_x", "pacman_y", "vidas", "puntuacion",
                 "comida_restante", "pildoras_restantes", "tiempo_poder"]
     for c in num_cols:
@@ -126,14 +114,7 @@ def clean_pacman_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
 
 
 def clean_ghost_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
-    """
-    Reglas:
-      - normalizar 'fantasma' -> 'blinky'
-      - mapear 'estado_fantasma' -> 'vulnerable' (0/1)
-      - renombrar ghost_x/ghost_y -> x/y (compatibilidad con features)
-      - coordenadas contra el mapa
-      - deduplicar por (partida_id, turno, fantasma)
-    """
+    
     df = df.copy()
 
     df["fantasma"] = normalize_fantasma(df["fantasma"])
@@ -163,16 +144,7 @@ def clean_ghost_states(df: pd.DataFrame, maze_sizes: dict) -> pd.DataFrame:
 
 
 def clean_games(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Reglas:
-      - deduplicar por partida_id
-      - agresividad: nulos -> NaN (imputar después, solo en train)
-      - EXCLUIR columnas con fuga o identificadores:
-          turnos_finales, puntuacion_final, vidas_finales,
-          resultado_final, semilla_simulacion
-      - mantener observables: estrategia, prob_mov_fantasma, agresividad,
-                               vidas_iniciales, mapa_id
-    """
+   
     df = df.copy()
     df = df.drop_duplicates(subset=[GROUP], keep="first")
 
@@ -200,12 +172,7 @@ def clean_games(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_events(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Reglas:
-      - deduplicar por (partida_id, evento_id)
-      - turno_evento: rango
-      - actor: strip + lower
-    """
+   
     df = df.copy()
     df = df.drop_duplicates(subset=[GROUP, "evento_id"], keep="first")
 
@@ -224,12 +191,7 @@ def clean_events(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_metadata(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Reglas:
-      - deduplicar por partida_id
-      - strip en columnas de texto
-      - codigo_sesion y ruido_aleatorio son metadatos, NO predictores
-    """
+   
     df = df.copy()
     df = df.drop_duplicates(subset=[GROUP], keep="first")
 

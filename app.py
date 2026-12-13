@@ -18,9 +18,8 @@ from src.app_components import (
     data_view, eda_view, train_view, eval_view, predict_view,
 )
 
-st.set_page_config(page_title="GhostPredict", layout="wide",
-                   page_icon="")
-st.title(" GhostPredict — Predicción de riesgo")
+st.set_page_config(page_title="GhostPredict", layout="wide", page_icon="")
+st.title(" GhostPredict — Predicción")
 
 @st.cache_resource(show_spinner="Cargando datos...")
 def load_pipeline():
